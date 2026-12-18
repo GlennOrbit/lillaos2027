@@ -8,14 +8,13 @@
 
 <link rel="stylesheet"
 href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
 
-<style>    
+<style>
 html,
 body{
     margin:0;
     height:100%;
+    overflow:hidden;
     font-family:Arial,sans-serif;
 }
 
@@ -23,22 +22,34 @@ body{
 
 #map{
     height:100vh;
+    height:100dvh;
     width:100%;
 }
 
 
-/* PANELEN */
+/* PANELEN
+   Textstorleken styrs av --panel-font. Ett skript minskar den
+   automatiskt tills hela panelen får plats på skärmen. */
 
 .panel-container{
+    --panel-font:18px;
+    --gap:15px;
+
     position:absolute;
     top:20px;
     left:20px;
     z-index:1000;
 
+    width:min(400px, 34vw);
+    max-height:calc(100vh - 40px);
+    max-height:calc(100dvh - 40px);
+    overflow-y:auto;
+
     display:flex;
     flex-direction:column;
+    gap:var(--gap);
 
-    gap:15px;
+    font-size:var(--panel-font);
 
     transition:transform 0.3s ease;
 }
@@ -49,43 +60,37 @@ body{
 .info,
 .learning-box{
     background:white;
-
-    padding:20px;
-
+    padding:1.1em;
     border-radius:14px;
-
-    width:360px;
-
     box-sizing:border-box;
-
     box-shadow:0 4px 15px rgba(0,0,0,0.3);
+    line-height:1.45;
+}
 
-    font-size:17px;
-    line-height:1.5;
+.info br{
+    line-height:0.6;
+}
+
+.learning-box p{
+    margin:0.5em 0;
 }
 
 
 /* RUBRIKER */
 
 h2{
-    margin-top:0;
-    margin-bottom:15px;
-
-    font-size:28px;
+    margin:0 0 0.5em;
+    font-size:1.6em;
 }
 
 .learning-box h3{
-    margin-top:0;
-    margin-bottom:12px;
-
-    font-size:23px;
+    margin:0 0 0.4em;
+    font-size:1.3em;
 }
 
 .learning-box h4{
-    margin-top:0;
-    margin-bottom:12px;
-
-    font-size:20px;
+    margin:0 0 0.4em;
+    font-size:1.12em;
 }
 
 
@@ -93,61 +98,33 @@ h2{
 
 #menuButton{
     display:none;
-
     position:absolute;
-
     top:15px;
     right:15px;
-
     z-index:2000;
-
     background:white;
-
     border:none;
     border-radius:10px;
-
     padding:12px 18px;
-
     font-size:18px;
     font-weight:bold;
-
     box-shadow:0 3px 10px rgba(0,0,0,0.3);
-
     cursor:pointer;
 }
 
 
-/* STOR SKÄRM */
+/* STOR SKÄRM (t.ex. Playipp) */
 
 @media (min-width:1200px){
 
     .panel-container{
+        --panel-font:22px;
+        --gap:20px;
         top:30px;
         left:30px;
-        gap:20px;
-    }
-
-    .info,
-    .learning-box{
-        width:440px;
-
-        padding:28px;
-
-        font-size:20px;
-
-        border-radius:18px;
-    }
-
-    h2{
-        font-size:34px;
-    }
-
-    .learning-box h3{
-        font-size:28px;
-    }
-
-    .learning-box h4{
-        font-size:24px;
+        width:min(480px, 30vw);
+        max-height:calc(100vh - 60px);
+        max-height:calc(100dvh - 60px);
     }
 }
 
@@ -156,61 +133,24 @@ h2{
 
 @media (max-width:600px){
 
-    /* Visa menyknappen */
-
     #menuButton{
         display:block;
     }
 
-
-    /* Panelen ligger ovanpå kartan */
-
     .panel-container{
+        --panel-font:16px;
+        --gap:10px;
         top:70px;
         left:10px;
         right:10px;
-
-        gap:10px;
-
-        transform:translateX(-120%);
-
+        width:auto;
         max-height:calc(100vh - 85px);
-
-        overflow-y:auto;
+        max-height:calc(100dvh - 85px);
+        transform:translateX(-120%);
     }
-
-
-    /* När menyn är öppen */
 
     .panel-container.open{
         transform:translateX(0);
-    }
-
-
-    /* Rutorna */
-
-    .info,
-    .learning-box{
-        width:100%;
-
-        padding:18px;
-
-        font-size:16px;
-
-        border-radius:12px;
-    }
-
-
-    h2{
-        font-size:25px;
-    }
-
-    .learning-box h3{
-        font-size:21px;
-    }
-
-    .learning-box h4{
-        font-size:18px;
     }
 }
 
@@ -224,7 +164,7 @@ h2{
     ☰ Info
 </button>
 
-<div class="panel-container"id="panel">
+<div class="panel-container" id="panel">
 
 <div class="info">
 
@@ -257,97 +197,11 @@ h2{
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+<script src="js/stopp.js"></script>
         
 <script>
 
-const stops = [
 
-{
-name:"🏛 Olympia",
-lat:37.638,
-lng:21.630,
-info:"Den olympiska elden tänds här. Olympia symboliserar människans strävan efter utveckling, gemenskap och fredlig tävlan."
-},
-
-{
-name:"🏛 Aten",
-lat:37.9838,
-lng:23.7275,
-info:"Här föddes demokratin och här verkade Sokrates, Platon och Aristoteles."
-},
-
-{
-name:"🏛 Rom",
-lat:41.9028,
-lng:12.4964,
-info:"Rom formade lagar, statsförvaltning och idéer som fortfarande påverkar Europa."
-},
-
-{
-name:"🎨 Florens",
-lat:43.7696,
-lng:11.2558,
-info:"Renässansens centrum där konst, vetenskap och humanism blomstrade."
-},
-
-{
-name:"📖 Wittenberg",
-lat:51.8661,
-lng:12.6483,
-info:"Här verkade Martin Luther. Reformationen bidrog till ökad läskunnighet och ett nytt synsätt på individen."
-},
-
-{
-name:"✍️ Weimar",
-lat:50.9795,
-lng:11.3235,
-info:"Goethe och Schiller gjorde Weimar till ett centrum för europeisk kultur och bildning."
-},
-
-{
-name:"💡 Paris",
-lat:48.8566,
-lng:2.3522,
-info:"Upplysningens idéer om frihet, jämlikhet och vetenskap spreds härifrån."
-},
-
-{
-name:"🤝 Genève",
-lat:46.2044,
-lng:6.1432,
-info:"En stad för internationellt samarbete, mänskliga rättigheter och diplomati."
-},
-
-{
-name:"🎓 Köpenhamn",
-lat:55.6761,
-lng:12.5683,
-info:"Grundtvigs idéer lade grunden för den nordiska folkhögskolan."
-},
-
-{
-name:"📚 Forsa folkhögskola",
-lat:61.730,
-lng:16.960,
-info:"En av Sveriges äldsta folkhögskolor och en viktig del av svensk folkbildning."
-},
-
-{
-name:"📚 Bollnäs folkhögskola",
-lat:61.349,
-lng:16.394,
-info:"En plats där människor från olika bakgrunder möts för bildning och utveckling."
-},
-
-{
-name:"🏁 Västerbergs folkhögskola",
-lat:60.407,
-lng:16.259,
-info:"Målet för folkbildningsfacklan och platsen där Lilla OS genomförs."
-}
-
-];
 
 const startDate =
 new Date("2026-10-02T00:00:00");
@@ -365,8 +219,10 @@ progress =
 Math.max(0, Math.min(1, progress));
 
 const map =
-L.map('map');
-console.log(L.Routing);
+L.map('map', {zoomControl: false});
+
+// Zoomknapparna nere till höger så att de inte hamnar under panelen.
+L.control.zoom({position: 'bottomright'}).addTo(map);
 L.tileLayer(
 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 {
@@ -387,38 +243,89 @@ L.marker([stop.lat,stop.lng])
 const allPoints =
 stops.map(p => [p.lat,p.lng]);
 
+// På små skärmar ligger panelen gömd bakom menyknappen,
+// så då behövs ingen extra marginal till vänster.
+const leftPadding =
+window.innerWidth > 600
+? document.getElementById("panel").offsetWidth + 40
+: 20;
+
 map.fitBounds(allPoints, {
-paddingTopLeft: [480, 50],
-paddingBottomRight: [50, 50]
+paddingTopLeft: [leftPadding, 50],
+paddingBottomRight: [20, 50]
 });
 
-const routingControl = L.Routing.control({
+// Vägen läses från data/rutt.json, som skapas en gång med
+// skapa-rutt.html. Då behöver kartan aldrig kontakta någon
+// ruttserver och fungerar även på Playipp.
+// Saknas filen ritas raka linjer mellan stoppen i stället.
 
-    waypoints: stops.map(stop =>
-        L.latLng(stop.lat, stop.lng)
-    ),
+let routeCoordinates = [];
 
-    addWaypoints: false,
-    draggableWaypoints: false,
-    routeWhileDragging: false,
-    show: false,
+function straightLeg(a, b){
 
-    lineOptions: {
-        styles: [
-            {opacity: 0}
-        ]
+    const points = [];
+
+    for(let s = 0; s <= 20; s++){
+        const t = s / 20;
+        points.push([
+            a.lat + (b.lat - a.lat) * t,
+            a.lng + (b.lng - a.lng) * t
+        ]);
     }
 
-}).addTo(map);
+    return points;
+}
 
-let routeCoordinates = [];    
-routingControl.on('routesfound', function(e){
+function buildRoute(legs){
 
-    routeCoordinates =
-        e.routes[0].coordinates;
+    routeCoordinates = [];
 
+    let totalKm = 0;
+
+    for(let i = 0; i < stops.length - 1; i++){
+
+        const leg =
+        (legs && legs[i] && legs[i].length > 1)
+        ? legs[i]
+        : straightLeg(stops[i], stops[i + 1]);
+
+        leg.forEach((p, j) => {
+
+            if(i > 0 && j === 0){
+                return;
+            }
+
+            if(routeCoordinates.length > 0){
+                const prev = routeCoordinates[routeCoordinates.length - 1];
+                totalKm += map.distance([prev.lat, prev.lng], p) / 1000;
+            }
+
+            routeCoordinates.push({
+                lat: p[0],
+                lng: p[1],
+                stopIndex: i,
+                km: totalKm
+            });
+        });
+    }
+}
+
+fetch("data/rutt.json", {cache: "no-cache"})
+.then(response => {
+    if(!response.ok){
+        throw new Error("Ingen rutt-fil");
+    }
+    return response.json();
+})
+.then(data => {
+    buildRoute(data.legs);
+})
+.catch(() => {
+    buildRoute(null);
+})
+.then(() => {
     updateTorch();
-
 });
 
 let torchMarker;
@@ -443,24 +350,28 @@ function updateTorch(){
     progress =
     Math.max(0, Math.min(1, progress));
 
-    const totalSegments =
-    stops.length - 1;
-
-    const currentSegment =
-    Math.min(
-        Math.floor(progress * totalSegments),
-        totalSegments - 1
-    );
-
     if(routeCoordinates.length === 0){
         return;
     }
 
-    const routeIndex =
-    Math.floor(
-        progress *
-        (routeCoordinates.length - 1)
-    );
+    // Hitta punkten där facklan är, räknat i kilometer längs vägen.
+    const totalKm =
+    routeCoordinates[routeCoordinates.length - 1].km;
+
+    const targetKm =
+    progress * totalKm;
+
+    let routeIndex = 0;
+
+    while(
+        routeIndex < routeCoordinates.length - 1 &&
+        routeCoordinates[routeIndex + 1].km <= targetKm
+    ){
+        routeIndex++;
+    }
+
+    const currentSegment =
+    routeCoordinates[routeIndex].stopIndex;
 
     const torchLat =
     routeCoordinates[routeIndex].lat;
@@ -494,9 +405,21 @@ if(!torchMarker){
 
         setTimeout(() => {
 
+            // Flytta mittpunkten så att facklan hamnar mitt i den
+            // del av kartan som inte täcks av panelen.
+            const zoom = 7;
+            const panelWidth =
+            window.innerWidth > 600
+            ? document.getElementById("panel").offsetWidth + 40
+            : 0;
+
+            const point =
+            map.project([torchLat, torchLng], zoom)
+            .subtract([panelWidth / 2, 0]);
+
             map.flyTo(
-                [torchLat, torchLng],
-                7,
+                map.unproject(point, zoom),
+                zoom,
                 {
                     duration: 5
                 }
@@ -571,6 +494,8 @@ if(!torchMarker){
 
     stops[currentSegment + 1].info;
 
+    fitPanel();
+
 }
 
 function updateCountdown() {
@@ -609,8 +534,6 @@ function updateCountdown() {
     " sekunder kvar";
 }
     
-updateTorch();
- 
 setInterval(
 updateTorch,
 1000 * 60 * 30
@@ -635,9 +558,13 @@ fetch("data/folkbildning.json")
         (1000 * 60 * 60 * 24 * 7)
     ) + 1;
 
+    // Efter sista veckan visas sista veckans text.
+    const shownWeek =
+    Math.max(1, Math.min(currentWeek, weeks.length));
+
     const item =
     weeks.find(
-        x => Number(x.vecka) === currentWeek
+        x => Number(x.vecka) === shownWeek
     ) || weeks[0];
 
 document.getElementById("dailyLearning").innerHTML = `
@@ -662,7 +589,7 @@ document.getElementById("dailyLearning").innerHTML = `
     </p>
 `;
 
-
+    fitPanel();
 
 })
 .catch(error => {
@@ -673,7 +600,34 @@ document.getElementById("dailyLearning").innerHTML = `
         "dailyLearning"
     ).innerHTML =
     "<h3>📖 Veckans folkbildning</h3><p>Kunde inte ladda innehållet.</p>";
+
+    fitPanel();
 });
+
+
+// Krymper texten i panelen tills den får plats på skärmen,
+// så att inget hamnar utanför (ingen kan scrolla på Playipp).
+function fitPanel(){
+
+    const panel = document.getElementById("panel");
+
+    if(window.innerWidth <= 600){
+        panel.style.removeProperty("--panel-font");
+        return;
+    }
+
+    panel.style.removeProperty("--panel-font");
+
+    let size =
+    parseFloat(getComputedStyle(panel).getPropertyValue("--panel-font"));
+
+    while(panel.scrollHeight > panel.clientHeight + 1 && size > 11){
+        size -= 0.5;
+        panel.style.setProperty("--panel-font", size + "px");
+    }
+}
+
+window.addEventListener("resize", fitPanel);
 
    function toggleMenu(){
 
@@ -691,7 +645,7 @@ document.getElementById("dailyLearning").innerHTML = `
 
     }else{
 
-        button.innerHTML = "☰ Meny";
+        button.innerHTML = "☰ Info";
 
     }
 

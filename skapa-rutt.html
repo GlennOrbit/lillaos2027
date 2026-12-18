@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skapa rutt för folkbildningsfacklan</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+    line-height:1.6;
+    background:#f5f5f5;
+}
+
+.box{
+    background:white;
+    padding:24px;
+    border-radius:12px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.15);
+    margin-bottom:20px;
+}
+
+button{
+    font-size:18px;
+    font-weight:bold;
+    padding:12px 22px;
+    border:none;
+    border-radius:10px;
+    background:#ff8533;
+    color:white;
+    cursor:pointer;
+    margin-right:10px;
+}
+
+button:disabled{
+    background:#bbb;
+    cursor:default;
+}
+
+#log{
+    font-family:monospace;
+    font-size:15px;
+    white-space:pre-wrap;
+}
+
+#map{
+    height:450px;
+    border-radius:12px;
+}
+</style>
+</head>
+<body>
+
+<div class="box">
+<h1>🔥 Skapa rutt för facklan</h1>
+
+<p>
+Den här sidan räknar ut vägen längs bilvägar mellan alla stopp
+och sparar den som filen <b>rutt.json</b>. Kartan läser sedan
+filen i stället för att fråga en ruttserver, så den fungerar
+även på Playipp.
+</p>
+
+<ol>
+<li>Klicka på <b>Hämta rutt</b> och vänta tills alla sträckor är klara.</li>
+<li>Kontrollera vägen på kartan nedanför.</li>
+<li>Klicka på <b>Ladda ner rutt.json</b>.</li>
+<li>Ladda upp filen till mappen <b>data</b> i repot på GitHub
+(Add file → Upload files).</li>
+</ol>
+
+<p>
+Du behöver bara göra detta igen om du ändrar stoppen i
+<b>js/stopp.js</b>.
+</p>
+
+<button id="startButton" onclick="fetchRoute()">Hämta rutt</button>
+<button id="downloadButton" onclick="downloadRoute()" disabled>Ladda ner rutt.json</button>
+</div>
+
+<div class="box">
+<div id="log">Inte startad.</div>
+</div>
+
+<div class="box">
+<div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/stopp.js"></script>
+
+<script>
+
+const map = L.map('map');
+
+L.tileLayer(
+'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+{ attribution:'© OpenStreetMap' }
+).addTo(map);
+
+map.fitBounds(stops.map(s => [s.lat, s.lng]));
+
+stops.forEach(s => L.marker([s.lat, s.lng]).addTo(map).bindPopup(s.name));
+
+let legs = [];
+
+function log(text){
+    document.getElementById("log").textContent += "\n" + text;
+}
+
+function wait(ms){
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Tar bort punkter som nästan ligger på en rak linje,
+// så att filen blir lagom stor (Douglas–Peucker).
+function simplify(points, tolerance){
+
+    if(points.length < 3){
+        return points;
+    }
+
+    let maxDist = 0;
+    let index = 0;
+
+    const a = points[0];
+    const b = points[points.length - 1];
+
+    for(let i = 1; i < points.length - 1; i++){
+
+        const d = distanceToLine(points[i], a, b);
+
+        if(d > maxDist){
+            maxDist = d;
+            index = i;
+        }
+    }
+
+    if(maxDist <= tolerance){
+        return [a, b];
+    }
+
+    const left = simplify(points.slice(0, index + 1), tolerance);
+    const right = simplify(points.slice(index), tolerance);
+
+    return left.slice(0, -1).concat(right);
+}
+
+function distanceToLine(p, a, b){
+
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+
+    if(dx === 0 && dy === 0){
+        return Math.hypot(p[0] - a[0], p[1] - a[1]);
+    }
+
+    let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy);
+    t = Math.max(0, Math.min(1, t));
+
+    return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}
+
+async function fetchRoute(){
+
+    document.getElementById("startButton").disabled = true;
+    document.getElementById("downloadButton").disabled = true;
+    document.getElementById("log").textContent = "Hämtar rutt...";
+
+    legs = [];
+    let failed = 0;
+
+    for(let i = 0; i < stops.length - 1; i++){
+
+        const a = stops[i];
+        const b = stops[i + 1];
+
+        const url =
+        "https://router.project-osrm.org/route/v1/driving/" +
+        a.lng + "," + a.lat + ";" + b.lng + "," + b.lat +
+        "?overview=full&geometries=geojson";
+
+        let leg = null;
+
+        for(let attempt = 1; attempt <= 3 && !leg; attempt++){
+
+            try{
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if(data.code === "Ok"){
+
+                    const points =
+                    data.routes[0].geometry.coordinates
+                    .map(c => [
+                        Math.round(c[1] * 100000) / 100000,
+                        Math.round(c[0] * 100000) / 100000
+                    ]);
+
+                    leg = simplify(points, 0.002);
+
+                    log("✅ " + a.name + " → " + b.name + ": " +
+                        Math.round(data.routes[0].distance / 1000) + " km");
+                }
+            }catch(e){
+                // försök igen
+            }
+
+            if(!leg){
+                await wait(2000);
+            }
+        }
+
+        if(!leg){
+            failed++;
+            log("⚠️ " + a.name + " → " + b.name +
+                ": ingen väg hittades, kartan ritar en rak linje här.");
+        }else{
+            L.polyline(leg, {color:'green', weight:5}).addTo(map);
+        }
+
+        legs.push(leg);
+
+        // Gratisservern tillåter ungefär en fråga per sekund.
+        await wait(1200);
+    }
+
+    log("");
+    log(failed === 0
+        ? "Klart! Ladda ner filen."
+        : "Klart, men " + failed + " sträcka/sträckor saknas. Du kan försöka igen eller ladda ner ändå.");
+
+    document.getElementById("startButton").disabled = false;
+    document.getElementById("downloadButton").disabled = false;
+}
+
+function downloadRoute(){
+
+    const json = JSON.stringify({
+        skapad: new Date().toISOString(),
+        stopp: stops.map(s => s.name),
+        legs: legs
+    });
+
+    const blob = new Blob([json], {type: "application/json"});
+    const link = document.createElement("a");
+
+    link.href = URL.createObjectURL(blob);
+    link.download = "rutt.json";
+    link.click();
+}
+
+</script>
+
+</body>
+</html>
