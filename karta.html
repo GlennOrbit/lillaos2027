@@ -319,6 +319,17 @@ fetch("data/rutt.json", {cache: "no-cache"})
     return response.json();
 })
 .then(data => {
+
+    // Om stoppen har ändrats sedan rutt.json skapades passar
+    // filen inte längre. Då ritas raka linjer tills en ny fil skapats.
+    const names = stops.map(s => s.name).join("|");
+
+    if(data.stopp && data.stopp.join("|") !== names){
+        console.warn("rutt.json matchar inte stoppen i js/stopp.js. Kör skapa-rutt.html igen.");
+        buildRoute(null);
+        return;
+    }
+
     buildRoute(data.legs);
 })
 .catch(() => {
@@ -384,9 +395,20 @@ function updateTorch(){
         .slice(0, routeIndex + 1)
         .map(point => [point.lat, point.lng]);
 
+    // Visa bara den kommande vägen fram till nästa stopp,
+    // så att sträckor som går fram och tillbaka inte ritas ovanpå varandra.
+    let legEnd = routeIndex;
+
+    while(
+        legEnd < routeCoordinates.length - 1 &&
+        routeCoordinates[legEnd + 1].stopIndex === currentSegment
+    ){
+        legEnd++;
+    }
+
     const remaining =
     routeCoordinates
-        .slice(routeIndex)
+        .slice(routeIndex, legEnd + 1)
         .map(point => [point.lat, point.lng]);
 
 if(!torchMarker){
@@ -656,5 +678,3 @@ window.addEventListener("resize", fitPanel);
 
 </body>
 </html>
-
-
