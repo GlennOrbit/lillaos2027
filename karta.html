@@ -395,20 +395,9 @@ function updateTorch(){
         .slice(0, routeIndex + 1)
         .map(point => [point.lat, point.lng]);
 
-    // Visa bara den kommande vägen fram till nästa stopp,
-    // så att sträckor som går fram och tillbaka inte ritas ovanpå varandra.
-    let legEnd = routeIndex;
-
-    while(
-        legEnd < routeCoordinates.length - 1 &&
-        routeCoordinates[legEnd + 1].stopIndex === currentSegment
-    ){
-        legEnd++;
-    }
-
     const remaining =
     routeCoordinates
-        .slice(routeIndex, legEnd + 1)
+        .slice(routeIndex)
         .map(point => [point.lat, point.lng]);
 
 if(!torchMarker){
