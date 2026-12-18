@@ -46,17 +46,17 @@ info:"Goethe och Schiller gjorde Weimar till ett centrum för europeisk kultur o
 },
 
 {
-name:"💡 Paris",
-lat:48.8566,
-lng:2.3522,
-info:"Upplysningens idéer om frihet, jämlikhet och vetenskap spreds härifrån."
-},
-
-{
 name:"🤝 Genève",
 lat:46.2044,
 lng:6.1432,
 info:"En stad för internationellt samarbete, mänskliga rättigheter och diplomati."
+},
+
+{
+name:"💡 Paris",
+lat:48.8566,
+lng:2.3522,
+info:"Upplysningens idéer om frihet, jämlikhet och vetenskap spreds härifrån."
 },
 
 {
